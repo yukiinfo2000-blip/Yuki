@@ -3,52 +3,39 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title>FY26_アクティブ率</title>
-    <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js">
-    </script>
-    <script src="https://unpkg.com/@supabase/supabase-js@2">
-    </script>
+    <title>KPI Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
     <style>
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
+            font-family: "HarmonyOS Sans SC", "Segoe UI", "Hiragino Sans", "Microsoft YaHei", sans-serif;
         }
         body {
-            background: #f5f7fb;
-            font-family: "HarmonyOS Sans SC", "Segoe UI", "Hiragino Sans", "Microsoft YaHei", sans-serif;
-            color: #18253d;
+            background: #f5f6f8;
+            color: #2c3e50;
             padding: 14px;
         }
         :root {
-            --bg: #f5f7fb;
+            --bg: #f5f6f8;
             --card: #ffffff;
-            --border: #e7ebf2;
-            --text: #18253d;
+            --border: #e5e7eb;
+            --text: #2c3e50;
             --sub: #7d8799;
-            --green: #62c26f;
-            --green-dark: #2f9e44;
-            --blue: #5c93ff;
-            --blue-dark: #2f67d8;
-            --line: #ff6b6b;
+            --purple: #B8A8D9;
+            --khaki: #D4B58B;
+            --red-line: #E85A69;
             --shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
         }
         .header {
             display: flex;
-            justify-content: space-between;
+            justify-content: flex-end;
             align-items: center;
             margin-bottom: 14px;
             gap: 12px;
             flex-wrap: wrap;
-        }
-        .header-left h1 {
-            font-size: 28px;
-            font-weight: 800;
-            line-height: 1;
-            font-family: inherit;
-        }
-        .header-left p {
-            display: none;
         }
         .header-right {
             display: flex;
@@ -73,9 +60,6 @@
             font-size: 13px;
             font-weight: 700;
         }
-        .month-input {
-            display: none;
-        }
         .reload-btn {
             height: 40px;
             padding: 0 18px;
@@ -87,7 +71,6 @@
             font-weight: 700;
             cursor: pointer;
             transition: 0.2s;
-            font-family: inherit;
         }
         .reload-btn:hover {
             opacity: 0.92;
@@ -104,84 +87,123 @@
             background: var(--card);
             border: 1px solid var(--border);
             border-radius: 14px;
-            padding: 12px;
+            padding: 16px 18px;
             box-shadow: var(--shadow);
         }
         .card-title {
             font-size: 15px;
             font-weight: 800;
-            margin-bottom: 8px;
-            font-family: inherit;
+            margin-bottom: 12px;
         }
         .chart {
             width: 100%;
-            height: 190px;
+            height: 220px;
         }
-        .total-grid {
+        
+        /* Called状況专用的左右网格 */
+        .called-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 10px;
-            margin-top: 8px;
+            gap: 16px;
+            margin-bottom: 16px;
         }
-        .total-box {
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            padding: 10px 12px;
-            background: #fff;
+        .called-sub-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: #4b5563;
+            margin-bottom: 8px;
+            text-align: center;
+        }
+        .called-block {
             display: flex;
             flex-direction: column;
         }
-        .total-label {
-            font-size: 10px;
-            color: var(--sub);
-            margin-bottom: 4px;
+
+        /* 优化后的底部统计块 */
+        .called-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 14px;
         }
+        .total-box {
+            border-radius: 12px;
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.02);
+        }
+        .total-box.blue-box {
+            background: #F2F6FC;
+            border: 1px solid #D6E4F9;
+        }
+        .total-box.red-box {
+            background: #FEF4F5;
+            border: 1px solid #F8D5D8;
+        }
+        .total-label {
+            font-size: 11px;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+        .total-box.blue-box .total-label { color: #4A77C9; }
+        .total-box.red-box .total-label { color: #C94A58; }
+        
         .total-value {
-            font-size: 18px;
+            font-size: 22px;
             font-weight: 800;
             display: flex;
             align-items: center;
+            justify-content: space-between;
             flex-wrap: wrap;
-            gap: 6px 10px;
+            gap: 8px;
         }
-        .total-value.blue {
-            color: var(--blue-dark);
-        }
-        .total-value.green {
-            color: var(--green-dark);
-        }
+        .total-box.blue-box .total-value { color: #2C4F8A; }
+        .total-box.red-box .total-value { color: #99333D; }
+        
         .total-value .total-unit {
-            font-size: 11px;
-            margin-left: 3px;
+            font-size: 12px;
+            margin-left: 2px;
+            font-weight: 600;
             color: #6b7280;
         }
+        
+        /* 优化后的Rate Badge */
         .rate-badge {
             display: inline-flex;
             align-items: center;
             gap: 4px;
-            background: linear-gradient(145deg, #f0f2f5, #dce0e6);
-            border: 1px solid #c8cdd6;
-            border-radius: 30px;
-            padding: 2px 12px 2px 10px;
+            border-radius: 20px;
+            padding: 3px 10px;
             font-size: 13px;
             font-weight: 700;
-            color: #2c3e50;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
             white-space: nowrap;
-            letter-spacing: 0.3px;
+        }
+        .blue-box .rate-badge {
+            background: #E2EBF9;
+            color: #2C4F8A;
+            border: 1px solid #C8D9F2;
+        }
+        .red-box .rate-badge {
+            background: #FCE3E6;
+            color: #99333D;
+            border: 1px solid #F3C7CD;
         }
         .rate-badge .rate-label {
             font-weight: 600;
-            color: #4a5568;
-            font-size: 11px;
-            letter-spacing: 0.5px;
-            background: rgba(255, 255, 255, 0.3);
-            padding: 0 4px 0 0;
+            font-size: 10px;
+            opacity: 0.85;
         }
-        .rate-badge .rate-value {
-            font-weight: 800;
-            color: #1a2634;
+
+        /* 通用底部总数网格 */
+        .total-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 12px;
         }
+
         .reason {
             margin-top: 10px;
             border-top: 1px dashed #d7dce5;
@@ -203,7 +225,7 @@
             color: #707b8f;
         }
 
-        /* ReCall レイアウト：左カラム（グラフ＋総数）と右カラム（ピーチャート＋内訳） */
+        /* ReCall レイアウト */
         .recall-wrap {
             display: grid;
             grid-template-columns: 1fr 280px;
@@ -248,44 +270,22 @@
         .recall-detail .item:last-child {
             border-bottom: none;
         }
-        .recall-detail .label {
-            color: #6b7280;
-        }
-        .recall-detail .value {
-            font-weight: 600;
-            color: #1a2634;
-        }
-        .divider {
-            height: 1px;
-            background: #d9dee7;
-            margin: 8px 0;
-        }
-        .recall-note {
-            font-size: 10px;
-            color: #8a94a6;
-            margin-top: 4px;
-        }
+        .recall-detail .label { color: #6b7280; }
+        .recall-detail .value { font-weight: 600; color: #1a2634; }
+        .divider { height: 1px; background: #d9dee7; margin: 8px 0; }
+        .recall-note { font-size: 10px; color: #8a94a6; margin-top: 4px; }
 
         @media(max-width:1100px) {
-            .dashboard {
-                grid-template-columns: 1fr;
-            }
-            .recall-wrap {
-                grid-template-columns: 1fr;
-            }
-            .header {
-                flex-direction: column;
-                align-items: stretch;
-            }
+            .dashboard { grid-template-columns: 1fr; }
+            .recall-wrap { grid-template-columns: 1fr; }
+            .header { flex-direction: column; align-items: stretch; }
+            .called-grid { grid-template-columns: 1fr; }
         }
     </style>
 </head>
 <body>
 
     <div class="header">
-        <div class="header-left">
-            <h1>FY26_アクティブ率</h1>
-        </div>
         <div class="header-right">
             <button class="reload-btn" onclick="loadDashboard()">↻ データ読込</button>
             <div class="header-card">
@@ -297,24 +297,24 @@
 
     <div class="dashboard">
 
-        <!-- カード1 -->
+        <!-- カード1：開通通知送信案件 -->
         <div class="card full">
             <div class="card-title">開通通知送信案件 · アクティブ率</div>
             <div id="chart1" class="chart"></div>
             <div class="total-grid">
-                <div class="total-box">
-                    <div class="total-label">架電必要 総数</div>
-                    <div class="total-value green" id="top1">
-                        <span id="top1Count">0</span><span class="total-unit">件</span>
-                        <span class="rate-badge" id="totalRateOnTop">
-                            <span class="rate-label">アクティブ率</span>
-                            <span class="rate-value" id="rateValue">---</span>
-                        </span>
+                <div class="total-box blue-box" style="flex-direction: row; align-items: center; justify-content: space-between; padding: 10px 14px;">
+                    <div>
+                        <div class="total-label" style="margin:0 0 4px 0; color:#7d8799;">架電必要 総数</div>
+                        <div style="font-size: 20px; font-weight: 800; color: #2c3e50;"><span id="top1Count">0</span><span style="font-size: 12px; color: #6b7280; margin-left: 2px;">件</span></div>
+                    </div>
+                    <div class="rate-badge" style="background:#fff; border-color:#c8d9f2; color:#2c3e50;">
+                        <span class="rate-label">アクティブ率</span>
+                        <span id="rateValue" style="font-weight: 800;">---</span>
                     </div>
                 </div>
-                <div class="total-box">
-                    <div class="total-label">架電不要 総数</div>
-                    <div class="total-value blue" id="top2">
+                <div class="total-box blue-box" style="border-color: #e5e7eb; background: #fff;">
+                    <div class="total-label" style="color:#7d8799;">架電不要 総数</div>
+                    <div class="total-value" style="color: #2c3e50;">
                         <span id="top2Count">0</span><span class="total-unit">件</span>
                     </div>
                 </div>
@@ -328,70 +328,130 @@
             </div>
         </div>
 
-        <!-- カード2 -->
+        <!-- カード2：ライセンス認証済み -->
         <div class="card">
             <div class="card-title">ライセンス認証済み</div>
             <div id="chart2" class="chart"></div>
             <div class="total-grid">
-                <div class="total-box">
+                <div class="total-box blue-box">
                     <div class="total-label">架電で認証済み 総数</div>
-                    <div class="total-value green" id="license1">
+                    <div class="total-value">
                         <span id="license1Count">0</span><span class="total-unit">件</span>
                     </div>
                 </div>
-                <div class="total-box">
+                <div class="total-box blue-box">
                     <div class="total-label">架電不要で認証済み 総数</div>
-                    <div class="total-value blue" id="license2">
+                    <div class="total-value">
                         <span id="license2Count">0</span><span class="total-unit">件</span>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- カード3 -->
+        <!-- カード3：決済済み -->
         <div class="card">
             <div class="card-title">決済済み</div>
             <div id="chart3" class="chart"></div>
             <div class="total-grid">
-                <div class="total-box">
+                <div class="total-box blue-box">
                     <div class="total-label">架電で決済済み 総数</div>
-                    <div class="total-value green" id="payment1">
+                    <div class="total-value">
                         <span id="payment1Count">0</span><span class="total-unit">件</span>
                     </div>
                 </div>
-                <div class="total-box">
+                <div class="total-box blue-box">
                     <div class="total-label">架電不要で決済済み 総数</div>
-                    <div class="total-value blue" id="payment2">
+                    <div class="total-value">
                         <span id="payment2Count">0</span><span class="total-unit">件</span>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- カード4: ReCall（5月～7月） 左: 柱形図＋総数 / 右: ピーチャート＋内訳 -->
+        <!-- カード4：Called状況 -->
         <div class="card full">
-            <div class="card-title">ReCall（5月～7月）</div>
-            <div class="recall-wrap">
-                <!-- 左側：柱形図 -->
-                <div class="recall-left">
-                    <div id="chart4" class="chart"></div>
-                    <div class="total-grid">
-                        <div class="total-box">
-                            <div class="total-label">件数 総数</div>
-                            <div class="total-value green" id="recall1">
-                                <span id="recall1Count">0</span><span class="total-unit">件</span>
+            <div class="card-title">Called状況</div>
+            
+            <div class="called-grid">
+                <!-- 左侧图表区块 -->
+                <div class="called-block">
+                    <div class="called-sub-title">架電で決済済み数（メール送信日に基づいて3か月以内）</div>
+                    <div id="chartCalledEmail" class="chart" style="height: 220px;"></div>
+                    <div class="called-stats">
+                        <div class="total-box blue-box">
+                            <div class="total-label">総数 / アクティブ率（青枠）</div>
+                            <div class="total-value">
+                                <div><span id="emailBlueCount">0</span><span class="total-unit">件</span></div>
+                                <span class="rate-badge">
+                                    <span class="rate-label">アクティブ率</span>
+                                    <span id="emailBlueRate">0.0%</span>
+                                </span>
                             </div>
                         </div>
-                        <div class="total-box">
-                            <div class="total-label">認証数 総数</div>
-                            <div class="total-value blue" id="recall2">
-                                <span id="recall2Count">0</span><span class="total-unit">件</span>
+                        <div class="total-box red-box">
+                            <div class="total-label">総数 / アクティブ率（全期間）</div>
+                            <div class="total-value">
+                                <div><span id="emailRedCount">0</span><span class="total-unit">件</span></div>
+                                <span class="rate-badge">
+                                    <span class="rate-label">アクティブ率</span>
+                                    <span id="emailRedRate">0.0%</span>
+                                </span>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- 右側：ピーチャート + 内訳テキスト -->
+                <!-- 右侧图表区块 -->
+                <div class="called-block">
+                    <div class="called-sub-title">架電で決済済み数（架電日に基づいて3か月以内）</div>
+                    <div id="chartCalledCall" class="chart" style="height: 220px;"></div>
+                    <div class="called-stats">
+                        <div class="total-box blue-box">
+                            <div class="total-label">総数 / アクティブ率（青枠）</div>
+                            <div class="total-value">
+                                <div><span id="callBlueCount">0</span><span class="total-unit">件</span></div>
+                                <span class="rate-badge">
+                                    <span class="rate-label">アクティブ率</span>
+                                    <span id="callBlueRate">0.0%</span>
+                                </span>
+                            </div>
+                        </div>
+                        <div class="total-box red-box">
+                            <div class="total-label">総数 / アクティブ率（全期間）</div>
+                            <div class="total-value">
+                                <div><span id="callRedCount">0</span><span class="total-unit">件</span></div>
+                                <span class="rate-badge">
+                                    <span class="rate-label">アクティブ率</span>
+                                    <span id="callRedRate">0.0%</span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- カード5：ReCall -->
+        <div class="card full">
+            <div class="card-title">ReCall（5月～7月）</div>
+            <div class="recall-wrap">
+                <div class="recall-left">
+                    <div id="chart4" class="chart"></div>
+                    <div class="total-grid">
+                        <div class="total-box blue-box">
+                            <div class="total-label">件数 総数</div>
+                            <div class="total-value">
+                                <span id="recall1Count">0</span><span class="total-unit">件</span>
+                            </div>
+                        </div>
+                        <div class="total-box blue-box">
+                            <div class="total-label">認証数 総数</div>
+                            <div class="total-value">
+                                <span id="recall2Count">0</span><span class="total-unit">件</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
                 <div class="recall-right">
                     <h3>ステータス内訳</h3>
                     <div id="recallPie" class="recall-pie"></div>
@@ -415,16 +475,26 @@
         const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImllaWpvY3pnbm5kaXFtb3dhZHR5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzMyMDM4MzksImV4cCI6MjA4ODc3OTgzOX0.vkhnClBek5ZZvJfW9fZwRpKnAVRViTd3EJOsWOJNuwg';
         const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+        // 初始化图表实例
         const chart1 = echarts.init(document.getElementById('chart1'));
         const chart2 = echarts.init(document.getElementById('chart2'));
         const chart3 = echarts.init(document.getElementById('chart3'));
         const chart4 = echarts.init(document.getElementById('chart4'));
-        // ピーチャート
         const pieChart = echarts.init(document.getElementById('recallPie'));
+        const chartCalledEmail = echarts.init(document.getElementById('chartCalledEmail'));
+        const chartCalledCall = echarts.init(document.getElementById('chartCalledCall'));
+
+        // 统一色系（参考最新截图）
+        const COLOR_PURPLE = '#B8A8D9'; // 浅紫（柱状图底色）
+        const COLOR_KHAKI = '#D4B58B'; // 卡其/土黄（柱状图上层）
+        const COLOR_RED = '#E85A69'; // 珊瑚红（折线及虚线）
+        const COLOR_BLUE = '#5B8FF9'; // 备用蓝
+        const COLOR_TEAL = '#2FD8C6'; // 备用青绿
+        const COLOR_PINK = '#F36BD9'; // 备用品红
 
         function total(arr) { return arr.reduce((a, b) => a + b, 0); }
 
-        // カード1用
+        // 卡1用
         function createOptionWithRate(legend1, legend2, data1, data2, months, payData, callReqData) {
             const rateData = months.map((_, i) => {
                 const req = callReqData[i] || 0;
@@ -449,170 +519,174 @@
                     }
                 },
                 legend: {
-                    top: 0,
-                    itemWidth: 14,
-                    itemHeight: 8,
-                    textStyle: { fontSize: 10, color: '#6b7280', fontFamily: "'HarmonyOS Sans SC','Segoe UI'" },
+                    top: 0, itemWidth: 14, itemHeight: 8, textStyle: { fontSize: 11, color: '#6b7280' },
                     data: [legend1, legend2, 'アクティブ率']
                 },
                 grid: { left: 28, right: 12, top: 30, bottom: 22 },
                 xAxis: {
-                    type: 'category',
-                    data: months,
-                    axisLabel: { fontSize: 9, color: '#667085', fontFamily: "'HarmonyOS Sans SC','Segoe UI'" },
-                    axisLine: { lineStyle: { color: '#c7d2e5' } },
-                    axisTick: { show: false }
+                    type: 'category', data: months, axisLabel: { fontSize: 10, color: '#667085' },
+                    axisLine: { lineStyle: { color: '#c7d2e5' } }, axisTick: { show: false }
                 },
                 yAxis: [{
-                    type: 'value',
-                    max: 60,
-                    interval: 10,
-                    axisLabel: { fontSize: 9, color: '#94a3b8', fontFamily: "'HarmonyOS Sans SC','Segoe UI'" },
+                    type: 'value', max: 60, interval: 10, axisLabel: { fontSize: 10, color: '#94a3b8' },
                     splitLine: { lineStyle: { color: '#eef2f7' } }
                 }, {
-                    type: 'value',
-                    min: 0,
-                    max: 100,
-                    interval: 20,
-                    axisLabel: { fontSize: 9, color: '#94a3b8', formatter: '{value}%',
-                    fontFamily: "'HarmonyOS Sans SC','Segoe UI'" },
+                    type: 'value', min: 0, max: 100, interval: 20, axisLabel: { fontSize: 10, color: '#94a3b8', formatter: '{value}%' },
                     splitLine: { show: false }
                 }],
                 series: [{
-                    name: legend2,
-                    type: 'bar',
-                    stack: 'total',
-                    barWidth: 24,
-                    label: { show: true, position: 'inside', fontSize: 9, color: '#fff', fontWeight: 700,
-                        fontFamily: "'HarmonyOS Sans SC','Segoe UI'" },
-                    itemStyle: { color: '#5c93ff', borderRadius: [0, 0, 2, 2] },
-                    data: data2
+                    name: legend2, type: 'bar', stack: 'total', barWidth: 24,
+                    label: { show: true, position: 'inside', fontSize: 10, color: '#fff', fontWeight: 700 },
+                    itemStyle: { color: COLOR_PURPLE, borderRadius: [0, 0, 2, 2] }, data: data2
                 }, {
-                    name: legend1,
-                    type: 'bar',
-                    stack: 'total',
-                    barWidth: 24,
-                    label: { show: true, position: 'inside', fontSize: 9, color: '#fff', fontWeight: 700,
-                        fontFamily: "'HarmonyOS Sans SC','Segoe UI'" },
-                    itemStyle: { color: '#62c26f', borderRadius: [2, 2, 0, 0] },
-                    data: data1
+                    name: legend1, type: 'bar', stack: 'total', barWidth: 24,
+                    label: { show: true, position: 'inside', fontSize: 10, color: '#fff', fontWeight: 700 },
+                    itemStyle: { color: COLOR_KHAKI, borderRadius: [2, 2, 0, 0] }, data: data1
                 }, {
-                    name: 'アクティブ率',
-                    type: 'line',
-                    smooth: true,
-                    yAxisIndex: 1,
-                    symbol: 'diamond',
-                    symbolSize: 8,
-                    lineStyle: { width: 2.5, type: 'dashed', color: '#f07070' },
-                    itemStyle: { color: '#f07070' },
-                    label: { show: true, formatter: '{c}%', fontSize: 9, color: '#b91c1c', fontWeight: 600,
-                        fontFamily: "'HarmonyOS Sans SC','Segoe UI'" },
-                    data: rateData
+                    name: 'アクティブ率', type: 'line', smooth: true, yAxisIndex: 1, symbol: 'circle', symbolSize: 6,
+                    lineStyle: { width: 2.5, type: 'dashed', color: COLOR_RED }, itemStyle: { color: COLOR_RED, borderColor:'#fff', borderWidth: 1.5 },
+                    label: { show: true, formatter: '{c}%', fontSize: 10, color: COLOR_RED, fontWeight: 600 }, data: rateData
                 }]
             };
         }
 
-        // カード2・3用
+        // 卡2、3用
         function createOption(legend1, legend2, data1, data2, months) {
             const totalLine = data1.map((v, i) => v + data2[i]);
             return {
                 animation: false,
                 tooltip: { trigger: 'axis' },
                 legend: {
-                    top: 0,
-                    itemWidth: 14,
-                    itemHeight: 8,
-                    textStyle: { fontSize: 10, color: '#6b7280', fontFamily: "'HarmonyOS Sans SC','Segoe UI'" },
+                    top: 0, itemWidth: 14, itemHeight: 8, textStyle: { fontSize: 11, color: '#6b7280' },
                     data: [legend1, legend2, '総数推移']
                 },
                 grid: { left: 28, right: 12, top: 30, bottom: 22 },
                 xAxis: {
-                    type: 'category',
-                    data: months,
-                    axisLabel: { fontSize: 9, color: '#667085', fontFamily: "'HarmonyOS Sans SC','Segoe UI'" },
-                    axisLine: { lineStyle: { color: '#c7d2e5' } },
-                    axisTick: { show: false }
+                    type: 'category', data: months, axisLabel: { fontSize: 10, color: '#667085' },
+                    axisLine: { lineStyle: { color: '#c7d2e5' } }, axisTick: { show: false }
                 },
                 yAxis: {
-                    type: 'value',
-                    max: 60,
-                    interval: 10,
-                    axisLabel: { fontSize: 9, color: '#94a3b8', fontFamily: "'HarmonyOS Sans SC','Segoe UI'" },
+                    type: 'value', max: 60, interval: 10, axisLabel: { fontSize: 10, color: '#94a3b8' },
                     splitLine: { lineStyle: { color: '#eef2f7' } }
                 },
                 series: [{
-                    name: legend2,
-                    type: 'bar',
-                    stack: 'total',
-                    barWidth: 24,
-                    label: { show: true, position: 'inside', fontSize: 9, color: '#fff', fontWeight: 700,
-                        fontFamily: "'HarmonyOS Sans SC','Segoe UI'" },
-                    itemStyle: { color: '#5c93ff', borderRadius: [0, 0, 2, 2] },
-                    data: data2
+                    name: legend2, type: 'bar', stack: 'total', barWidth: 24,
+                    label: { show: true, position: 'inside', fontSize: 10, color: '#fff', fontWeight: 700 },
+                    itemStyle: { color: COLOR_PURPLE, borderRadius: [0, 0, 2, 2] }, data: data2
                 }, {
-                    name: legend1,
-                    type: 'bar',
-                    stack: 'total',
-                    barWidth: 24,
-                    label: { show: true, position: 'inside', fontSize: 9, color: '#fff', fontWeight: 700,
-                        fontFamily: "'HarmonyOS Sans SC','Segoe UI'" },
-                    itemStyle: { color: '#62c26f', borderRadius: [2, 2, 0, 0] },
-                    data: data1
+                    name: legend1, type: 'bar', stack: 'total', barWidth: 24,
+                    label: { show: true, position: 'inside', fontSize: 10, color: '#fff', fontWeight: 700 },
+                    itemStyle: { color: COLOR_KHAKI, borderRadius: [2, 2, 0, 0] }, data: data1
                 }, {
-                    name: '総数推移',
-                    type: 'line',
-                    smooth: true,
-                    symbol: 'circle',
-                    symbolSize: 5,
-                    lineStyle: { width: 1.8, type: 'dashed', color: '#ff6b6b' },
-                    itemStyle: { color: '#ffffff', borderColor: '#ff6b6b', borderWidth: 1.5 },
-                    data: totalLine
+                    name: '総数推移', type: 'line', smooth: true, symbol: 'circle', symbolSize: 5,
+                    lineStyle: { width: 1.8, type: 'dashed', color: COLOR_RED },
+                    itemStyle: { color: '#ffffff', borderColor: COLOR_RED, borderWidth: 1.5 }, data: totalLine
                 }]
             };
         }
 
-        // ピーチャート用（固定データ）
+        // 饼图
         function createPieOption() {
             return {
-                tooltip: {
-                    trigger: 'item',
-                    formatter: '{b} : {c}件 ({d}%)'
-                },
-                legend: {
-                    show: false // 右側のテキストで代用するため非表示
-                },
+                tooltip: { trigger: 'item', formatter: '{b} : {c}件 ({d}%)' },
+                legend: { show: false },
                 series: [{
-                    type: 'pie',
-                    radius: ['35%', '70%'],
-                    center: ['50%', '50%'],
-                    avoidLabelOverlap: false,
-                    itemStyle: {
-                        borderRadius: 6,
-                        borderColor: '#fff',
-                        borderWidth: 1
-                    },
-                    label: {
-                        show: true,
-                        formatter: '{d}%',
-                        fontSize: 9,
-                        color: '#2c3e50',
-                        fontFamily: "'HarmonyOS Sans SC','Segoe UI'"
-                    },
-                    labelLine: {
-                        length: 6,
-                        length2: 4
-                    },
-                    emphasis: {
-                        label: { show: true, fontSize: 11, fontWeight: 'bold' }
-                    },
+                    type: 'pie', radius: ['35%', '70%'], center: ['50%', '50%'], avoidLabelOverlap: false,
+                    itemStyle: { borderRadius: 6, borderColor: '#fff', borderWidth: 1 },
+                    label: { show: true, formatter: '{d}%', fontSize: 10, color: '#2c3e50' },
+                    labelLine: { length: 6, length2: 4 }, emphasis: { label: { show: true, fontSize: 11, fontWeight: 'bold' } },
                     data: [
-                        { value: 14, name: '準備中', itemStyle: { color: '#5c93ff' } },
-                        { value: 13, name: '繋がらなかった', itemStyle: { color: '#ff9f43' } },
-                        { value: 4, name: '案内拒否', itemStyle: { color: '#f368e0' } },
-                        { value: 3, name: '取次店対応', itemStyle: { color: '#00d2d3' } },
-                        { value: 1, name: '別アカウント利用中', itemStyle: { color: '#ff6b6b' } }
+                        { value: 14, name: '準備中', itemStyle: { color: COLOR_PURPLE } },
+                        { value: 13, name: '繋がらなかった', itemStyle: { color: COLOR_KHAKI } },
+                        { value: 4, name: '案内拒否', itemStyle: { color: COLOR_PINK } },
+                        { value: 3, name: '取次店対応', itemStyle: { color: COLOR_TEAL } },
+                        { value: 1, name: '別アカウント利用中', itemStyle: { color: COLOR_RED } }
                     ]
                 }]
+            };
+        }
+
+        // 生成 Called状況 单图配置
+        function createCalledOption(title, dataArr, rateArr, months, markAreaData, colorBar) {
+            const maxVal = Math.max(...dataArr, 10);
+            const yMax = Math.ceil(maxVal * 1.2 / 10) * 10; 
+            
+            return {
+                animation: false,
+                tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+                legend: {
+                    top: 0, itemWidth: 14, itemHeight: 8, textStyle: { fontSize: 11, color: '#6b7280' },
+                    data: [title, 'アクティブ率']
+                },
+                grid: { left: 40, right: 40, top: 40, bottom: 30 },
+                xAxis: {
+                    type: 'category', data: months,
+                    axisLabel: { fontSize: 10, color: '#667085' },
+                    axisLine: { lineStyle: { color: '#c7d2e5' } }, axisTick: { show: false }
+                },
+                yAxis: [
+                    {
+                        type: 'value', name: '件数', nameTextStyle: { color: '#7d8799', fontSize: 10 },
+                        max: yMax, interval: Math.max(1, yMax / 5),
+                        axisLabel: { fontSize: 10, color: '#94a3b8' },
+                        splitLine: { lineStyle: { color: '#eef2f7' } }
+                    },
+                    {
+                        type: 'value', name: '率(%)', nameTextStyle: { color: '#7d8799', fontSize: 10 },
+                        min: 0, max: 100, interval: 20,
+                        axisLabel: { fontSize: 10, color: '#94a3b8', formatter: '{value}%' },
+                        splitLine: { show: false }
+                    }
+                ],
+                series: [
+                    {
+                        name: title, type: 'bar', barWidth: 24,
+                        label: { show: true, position: 'inside', fontSize: 10, color: '#fff', fontWeight: 700 },
+                        itemStyle: { color: colorBar, borderRadius: 4 },
+                        data: dataArr,
+                        markArea: {
+                            data: markAreaData
+                        }
+                    },
+                    {
+                        name: 'アクティブ率', type: 'line', yAxisIndex: 1, smooth: true,
+                        symbol: 'circle', symbolSize: 6,
+                        lineStyle: { width: 2.5, type: 'dashed', color: COLOR_RED }, 
+                        itemStyle: { color: COLOR_RED, borderColor: '#fff', borderWidth: 2 },
+                        areaStyle: {
+                            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                { offset: 0, color: 'rgba(232, 90, 105, 0.15)' },
+                                { offset: 1, color: 'rgba(232, 90, 105, 0.01)' }
+                            ])
+                        },
+                        label: { show: true, formatter: '{c}%', fontSize: 10, color: COLOR_RED, fontWeight: 600 },
+                        data: rateArr
+                    }
+                ]
+            };
+        }
+
+        // 通用统计计算方法
+        function calcStats(dataArr, call1, startRedIndex) {
+            let blueCount = 0, blueReq = 0;
+            let totalCount = 0, totalReq = 0;
+            
+            dataArr.forEach((val, i) => {
+                const req = call1[i] || 0;
+                totalCount += val;
+                totalReq += req;
+                
+                if (i < startRedIndex) {
+                    blueCount += val;
+                    blueReq += req;
+                }
+            });
+
+            return {
+                blueCount,
+                blueRate: blueReq === 0 ? 0 : (blueCount / blueReq * 100),
+                redCount: totalCount,
+                redRate: totalReq === 0 ? 0 : (totalCount / totalReq * 100)
             };
         }
 
@@ -634,24 +708,83 @@
             }
 
             const months = data.map(d => d.target_month);
-            const call1 = data.map(d => d.call_required_count);
-            const call2 = data.map(d => d.call_unnecessary_count);
-            const auth1 = data.map(d => d.auth_by_call_count);
-            const auth2 = data.map(d => d.auth_without_call_count);
-            const pay1 = data.map(d => d.payment_by_call_count);
-            const pay2 = data.map(d => d.payment_without_call_count);
-            const recall1 = data.map(d => d.recall_case_count);
-            const recall2 = data.map(d => d.recall_auth_count);
+            const call1 = data.map(d => d.call_required_count || 0);
+            const call2 = data.map(d => d.call_unnecessary_count || 0);
+            const auth1 = data.map(d => d.auth_by_call_count || 0);
+            const auth2 = data.map(d => d.auth_without_call_count || 0);
+            const pay1 = data.map(d => d.payment_by_call_count || 0);
+            const pay2 = data.map(d => d.payment_without_call_count || 0);
+            const recall1 = data.map(d => d.recall_case_count || 0);
+            const recall2 = data.map(d => d.recall_auth_count || 0);
+            
+            const calledEmail = data.map(d => d.payment_by_call_within_3m_email || 0);
+            const calledCall = data.map(d => d.payment_by_call_within_3m_call || 0);
 
             chart1.setOption(createOptionWithRate('架電必要', '架電不要', call1, call2, months, pay1, call1));
             chart2.setOption(createOption('架電で認証済み', '架電不要で認証済み', auth1, auth2, months));
             chart3.setOption(createOption('架電で決済済み', '架電不要で決済済み', pay1, pay2, months));
             chart4.setOption(createOption('件数', '認証数', recall1, recall2, months));
 
-            // ピーチャート（固定）
+            // ---- Called状況 动态框选逻辑 ----
+            const n = months.length;
+            const startRedIndex = Math.max(0, n - 3); // 找出最近3个月的起始索引
+
+            // 计算月度率
+            const rateEmail = calledEmail.map((val, i) => {
+                const req = call1[i] || 0;
+                return req === 0 ? 0 : parseFloat((val / req * 100).toFixed(1));
+            });
+            const rateCall = calledCall.map((val, i) => {
+                const req = call1[i] || 0;
+                return req === 0 ? 0 : parseFloat((val / req * 100).toFixed(1));
+            });
+
+            // 标记框数据
+            const markAreaData = [];
+            if (n > 0) {
+                if (startRedIndex > 0) {
+                    // 蓝色细框（历史数据）
+                    markAreaData.push([
+                        {
+                            xAxis: months[0],
+                            itemStyle: { color: 'rgba(91, 143, 249, 0.04)', borderColor: 'rgba(91, 143, 249, 0.4)', borderWidth: 1.5, borderType: 'solid', borderRadius: 6 }
+                        },
+                        { xAxis: months[startRedIndex - 1] }
+                    ]);
+                }
+                // 红色虚线框（最近3个月）
+                markAreaData.push([
+                    {
+                        xAxis: months[startRedIndex],
+                        itemStyle: { color: 'rgba(232, 90, 105, 0.04)', borderColor: COLOR_RED, borderWidth: 1.5, borderType: 'dashed', borderRadius: 6 }
+                    },
+                    { xAxis: months[n - 1] }
+                ]);
+            }
+
+            chartCalledEmail.setOption(createCalledOption('メール送信日基準', calledEmail, rateEmail, months, markAreaData, COLOR_PURPLE));
+            chartCalledCall.setOption(createCalledOption('架電日基準', calledCall, rateCall, months, markAreaData, COLOR_KHAKI));
+
+            // 独立统计两块数据
+            const statsEmail = calcStats(calledEmail, call1, startRedIndex);
+            const statsCall = calcStats(calledCall, call1, startRedIndex);
+
+            // 渲染左侧（Email）
+            document.getElementById('emailBlueCount').textContent = statsEmail.blueCount;
+            document.getElementById('emailBlueRate').textContent = statsEmail.blueRate.toFixed(1) + '%';
+            document.getElementById('emailRedCount').textContent = statsEmail.redCount;
+            document.getElementById('emailRedRate').textContent = statsEmail.redRate.toFixed(1) + '%';
+
+            // 渲染右侧（Call）
+            document.getElementById('callBlueCount').textContent = statsCall.blueCount;
+            document.getElementById('callBlueRate').textContent = statsCall.blueRate.toFixed(1) + '%';
+            document.getElementById('callRedCount').textContent = statsCall.redCount;
+            document.getElementById('callRedRate').textContent = statsCall.redRate.toFixed(1) + '%';
+
+            // 饼图（固定）
             pieChart.setOption(createPieOption());
 
-            // 総数表示
+            // 原有卡片的总数显示
             document.getElementById('top1Count').textContent = total(call1);
             document.getElementById('top2Count').textContent = total(call2);
             document.getElementById('license1Count').textContent = total(auth1);
@@ -677,6 +810,8 @@
             chart3.resize();
             chart4.resize();
             pieChart.resize();
+            chartCalledEmail.resize();
+            chartCalledCall.resize();
         });
     </script>
 </body>
