@@ -225,10 +225,10 @@
             color: #707b8f;
         }
 
-        /* ReCall レイアウト */
+        /* ReCall レイアウト（优化后） */
         .recall-wrap {
             display: grid;
-            grid-template-columns: 1fr 280px;
+            grid-template-columns: 1fr 340px; /* 右侧加宽，以容纳两列 */
             gap: 16px;
             align-items: stretch;
         }
@@ -236,35 +236,45 @@
             display: flex;
             flex-direction: column;
         }
+        /* 左侧主图调高 */
+        .recall-left .chart {
+            height: 260px;
+        }
         .recall-right {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .recall-panel {
             border: 1px solid var(--border);
             border-radius: 12px;
-            padding: 14px 14px 10px 14px;
+            padding: 14px;
             background: #fafbfc;
             display: flex;
             flex-direction: column;
         }
-        .recall-right h3 {
+        .recall-panel h3 {
             font-size: 13px;
             font-weight: 700;
             margin-bottom: 6px;
             color: #1a2634;
         }
+        /* 饼图区域略微缩小，以适应双模块 */
         .recall-pie {
             width: 100%;
-            height: 150px;
+            height: 120px;
             flex-shrink: 0;
         }
         .recall-detail {
             margin-top: 4px;
             font-size: 11px;
-            line-height: 1.8;
+            line-height: 1.7;
             color: #4b5563;
         }
         .recall-detail .item {
             display: flex;
             justify-content: space-between;
-            padding: 1px 0;
+            padding: 2px 0;
             border-bottom: 1px dashed #eef2f7;
         }
         .recall-detail .item:last-child {
@@ -273,7 +283,7 @@
         .recall-detail .label { color: #6b7280; }
         .recall-detail .value { font-weight: 600; color: #1a2634; }
         .divider { height: 1px; background: #d9dee7; margin: 8px 0; }
-        .recall-note { font-size: 10px; color: #8a94a6; margin-top: 4px; }
+        .recall-note { font-size: 10px; color: #8a94a6; margin-top: 4px; line-height: 1.5; }
 
         @media(max-width:1100px) {
             .dashboard { grid-template-columns: 1fr; }
@@ -431,10 +441,11 @@
             </div>
         </div>
 
-        <!-- カード5：ReCall -->
+        <!-- カード5：ReCall（根据内容更新，重新规划布局） -->
         <div class="card full">
-            <div class="card-title">ReCall（5月～7月）</div>
+            <div class="card-title">ReCall（1月～9月）</div>
             <div class="recall-wrap">
+                <!-- 左侧：柱状图加高，占据主要视觉 -->
                 <div class="recall-left">
                     <div id="chart4" class="chart"></div>
                     <div class="total-grid">
@@ -452,18 +463,36 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- 右侧：两模块堆叠 -->
                 <div class="recall-right">
-                    <h3>ステータス内訳</h3>
-                    <div id="recallPie" class="recall-pie"></div>
-                    <div class="recall-detail">
-                        <div class="item"><span class="label">準備中</span><span class="value">14件</span></div>
-                        <div class="item"><span class="label">繋がらなかった</span><span class="value">13件</span></div>
-                        <div class="item"><span class="label">案内拒否</span><span class="value">4件</span></div>
-                        <div class="item"><span class="label">取次店対応</span><span class="value">3件</span></div>
-                        <div class="item"><span class="label">別アカウント利用中</span><span class="value">1件</span></div>
+                    <!-- 模块1：ステータス内訳 -->
+                    <div class="recall-panel">
+                        <h3>ステータス内訳</h3>
+                        <div id="recallPie" class="recall-pie"></div>
+                        <div class="recall-detail">
+                            <div class="item"><span class="label">準備中</span><span class="value">29件</span></div>
+                            <div class="item"><span class="label">取次店対応</span><span class="value">8件</span></div>
+                            <div class="item"><span class="label">別アカウント利用</span><span class="value">2件</span></div>
+                            <div class="item"><span class="label">案内拒否（多忙）</span><span class="value">27件</span></div>
+                        </div>
                     </div>
-                    <div class="divider"></div>
-                    <div class="recall-note">※ ReCall（5月～7月）のステータス別件数</div>
+
+                    <!-- 模块2：スマレジ経由 -->
+                    <div class="recall-panel">
+                        <h3>スマレジ経由</h3>
+                        <div class="recall-detail" style="margin-top: 6px;">
+                            <div class="item" style="padding: 6px 0;">
+                                <span class="label" style="flex: 1;">スマレジ経由でStarPay利用中のご申告</span>
+                                <span class="value" style="font-size: 14px; margin-left: 12px;">9件</span>
+                            </div>
+                            <div class="divider" style="margin: 8px 0;"></div>
+                            <div class="recall-note" style="font-size: 11px; color: #4b5563;">
+                                ※BOSS上では利用履歴がまったく確認できない<br>
+                                ※スマレジ側でライセンス認証未実施、あるいは利用方法の案内不足の可能性あり
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -484,7 +513,7 @@
         const chartCalledEmail = echarts.init(document.getElementById('chartCalledEmail'));
         const chartCalledCall = echarts.init(document.getElementById('chartCalledCall'));
 
-        // 统一色系（参考最新截图）
+        // 统一色系
         const COLOR_PURPLE = '#B8A8D9'; // 浅紫（柱状图底色）
         const COLOR_KHAKI = '#D4B58B'; // 卡其/土黄（柱状图上层）
         const COLOR_RED = '#E85A69'; // 珊瑚红（折线及虚线）
@@ -585,7 +614,7 @@
             };
         }
 
-        // 饼图
+        // 饼图（更新为最新的数据，并调整显示）
         function createPieOption() {
             return {
                 tooltip: { trigger: 'item', formatter: '{b} : {c}件 ({d}%)' },
@@ -596,11 +625,10 @@
                     label: { show: true, formatter: '{d}%', fontSize: 10, color: '#2c3e50' },
                     labelLine: { length: 6, length2: 4 }, emphasis: { label: { show: true, fontSize: 11, fontWeight: 'bold' } },
                     data: [
-                        { value: 14, name: '準備中', itemStyle: { color: COLOR_PURPLE } },
-                        { value: 13, name: '繋がらなかった', itemStyle: { color: COLOR_KHAKI } },
-                        { value: 4, name: '案内拒否', itemStyle: { color: COLOR_PINK } },
-                        { value: 3, name: '取次店対応', itemStyle: { color: COLOR_TEAL } },
-                        { value: 1, name: '別アカウント利用中', itemStyle: { color: COLOR_RED } }
+                        { value: 29, name: '準備中', itemStyle: { color: COLOR_PURPLE } },
+                        { value: 8, name: '取次店対応', itemStyle: { color: COLOR_TEAL } },
+                        { value: 2, name: '別アカウント利用', itemStyle: { color: COLOR_PINK } },
+                        { value: 27, name: '案内拒否（多忙）', itemStyle: { color: COLOR_KHAKI } }
                     ]
                 }]
             };
@@ -781,7 +809,7 @@
             document.getElementById('callRedCount').textContent = statsCall.redCount;
             document.getElementById('callRedRate').textContent = statsCall.redRate.toFixed(1) + '%';
 
-            // 饼图（固定）
+            // 饼图（更新数据）
             pieChart.setOption(createPieOption());
 
             // 原有卡片的总数显示
