@@ -4,10 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>op_daily 統合ダッシュボード</title>
-    <!-- Chart.js & Supabase & DataLabels -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Chart.js & Supabase & DataLabels（已锁定版本） -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
@@ -356,9 +356,9 @@
     <!-- 新規：開通メール件数（動的データ） -->
     <!-- ============================================================ -->
     <div class="unit">
-        <div class="unit-title">📧 開通メール件数</div>
+        <div class="unit-title">📧 月別</div>
         <div class="mailChartBox">
-            <div class="chartHeader"><h4>📧 月別開通メール件数</h4></div>
+            <div class="chartHeader"><h4>📧 月別</h4></div>
             <div class="canvasWrap"><canvas id="mailChart"></canvas></div>
         </div>
     </div>
@@ -479,7 +479,7 @@
         <!-- 電話量推移 (折れ線) -->
         <div style="margin-top:20px;">
             <div class="chartCard">
-                <div class="sectionTitle">📈 電話量推移 (件数)</div>
+                <div class="sectionTitle">📈 电话量</div>
                 <div class="chartBody"><canvas id="callChart"></canvas></div>
             </div>
         </div>
@@ -496,10 +496,8 @@
     // ============================================================
     // Supabase 設定 ⚠️ 请在这里填入您的 Supabase URL 和 Key
     // ============================================================
-    const SUPABASE_URL = "https://ieijoczgnndiqmowadty.supabase.co"; // 例如: "https://xxxxxx.supabase.co"
-    const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImllaWpvY3pnbm5kaXFtb3dhZHR5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzMyMDM4MzksImV4cCI6MjA4ODc3OTgzOX0.vkhnClBek5ZZvJfW9fZwRpKnAVRViTd3EJOsWOJNuwg"; // 例如: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-    
-    // 检查是否填写了配置
+    const SUPABASE_URL = "https://ieijoczgnndiqmowadty.supabase.co"
+    const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImllaWpvY3pnbm5kaXFtb3dhZHR5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzMyMDM4MzksImV4cCI6MjA4ODc3OTgzOX0.vkhnClBek5ZZvJfW9fZwRpKnAVRViTd3EJOsWOJNuwg"
 
     if (!SUPABASE_URL || !SUPABASE_KEY) {
         console.warn("⚠️ 请先在代码中配置 SUPABASE_URL 和 SUPABASE_KEY！");
@@ -507,6 +505,19 @@
 
     const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
     Chart.register(ChartDataLabels);
+
+    // ============================================================
+    // 名前マッピング（表示用・DB呼び出しは変更なし）
+    // ============================================================
+    const OP_NAME_MAP = {
+        '孙雪薇': 'Sun',
+        '刘皓': 'Liu',
+        '丛真': 'Cong',
+        '王艳': 'Wang'
+    };
+    function displayOpName(raw) {
+        return OP_NAME_MAP[raw] || raw;
+    }
 
     // ============================================================
     // 計算定義
@@ -537,49 +548,43 @@
     // 開通メール件数チャート（動的从 Supabase 读取）
     // ============================================================
     async function renderMailChart(year) {
-        // 1. 从 Supabase 查询指定年份的数据
         const { data, error } = await supabaseClient
             .from('monthly_email_opens')
             .select('*')
             .eq('year_num', year)
-            .order('id', { ascending: true }); // 按 id 排序确保月份顺序正确
+            .order('id', { ascending: true });
 
         if (error) {
             console.error('開通メール件数 データ取得エラー:', error);
-            // 发生错误时渲染空图表
             drawMailChart([], []);
             return;
         }
 
-        // 2. 准备图表数据（如果某个月没有数据，默认显示为 0）
         const mailLabels = ["1月","2月","3月","4月","5月","6月","7月","8月","9月","10月","11月","12月"];
-        
-        // 将 Supabase 返回的数据转换成以月份为键的对象，方便查找
+
         const dataMap = {};
         (data || []).forEach(item => {
             dataMap[item.month_label] = Number(item.open_count || 0);
         });
 
-        // 按照 1月-12月 的顺序生成数据数组
         const mailData = mailLabels.map(label => dataMap[label] || 0);
 
         drawMailChart(mailLabels, mailData);
     }
 
-    // 实际绘制邮件图表的函数
     function drawMailChart(labels, data) {
         const maxVal = Math.max(...data, 0);
         const suggestedMax = maxVal > 0 ? Math.ceil(maxVal / 10) * 10 + 10 : 50;
 
         if (mailChart) mailChart.destroy();
         const ctx = document.getElementById('mailChart').getContext('2d');
-        
+
         mailChart = new Chart(ctx, {
             type: 'bar',
             data: {
                 labels: labels,
                 datasets: [{
-                    label: '開通メール件数',
+                    label: '月別件数',
                     data: data,
                     backgroundColor: '#2d7d9a',
                     borderColor: '#1a5a72',
@@ -601,7 +606,7 @@
                         padding: 10,
                         callbacks: {
                             label: function(context) {
-                                return '開通メール件数: ' + context.raw + '件';
+                                return '月別件数: ' + context.raw + '件';
                             }
                         }
                     },
@@ -640,22 +645,20 @@
         return {
             list_kaitsu: { name: "開通リスト更新", val: 0 },
             list_fubi: { name: "不備リスト更新", val: 0 },
-            card: { name: "取引先屋号作成", val: 0 },
+            card: { name: "顧客情報登録", val: 0 },
             issuer1: { name: "イシュア不備（一次対応）", val: 0 },
             ms: { name: "イシュア不備（M&S）", val: 0 },
             mail_list: { name: "メルマガリスト", val: 0 },
             mail_app: { name: "メルマガアプリ登録", val: 0 },
             promo: { name: "販促物リスト作成", val: 0 },
-            sf: { name: "SF売り上げ導入", val: 0 },
-            olc: { name: "OLC決済突合", val: 0 },
-            haneda_cs: { name: "羽田業務CS", val: 0 },
-            haneda_trans: { name: "羽田業務レポート", val: 0 },
+            sf: { name: "売り上げ導入", val: 0 },
+            olc: { name: "OLC", val: 0 },
             jb: { name: "ジェイブリッツ案件", val: 0 }
         };
     }
 
     function renderOffice(stats) {
-        const order = ['list_kaitsu','list_fubi','card','issuer1','ms','mail_list','mail_app','promo','sf','olc','haneda_cs','haneda_trans','jb'];
+        const order = ['list_kaitsu','list_fubi','card','issuer1','ms','mail_list','mail_app','promo','sf','olc','jb'];
         let html = '';
         for (const k of order) {
             if (stats[k]) {
@@ -682,8 +685,7 @@
                     first_payment:0, month3:0, month6:0, month12:0, condition:0,
                     calls:0, conn:0, ans:0,
                     list_kaitsu:0, list_fubi:0, card:0, issuer1:0, ms:0,
-                    mail_list:0, mail_app:0, promo:0, sf:0, olc:0,
-                    haneda_cs:0, haneda_trans:0, jb:0
+                    mail_list:0, mail_app:0, promo:0, sf:0, olc:0, jb:0
                 };
             }
             const m = monthlyMap[key];
@@ -711,8 +713,6 @@
             m.promo += Number(r.promo||0);
             m.sf += Number(r.sf||0);
             m.olc += Number(r.olc||0);
-            m.haneda_cs += Number(r.haneda_cs||0);
-            m.haneda_trans += Number(r.haneda_trans||0);
             m.jb += Number(r.jb||0);
         });
         const result = [];
@@ -723,8 +723,7 @@
                 first_payment:0, month3:0, month6:0, month12:0, condition:0,
                 calls:0, conn:0, ans:0,
                 list_kaitsu:0, list_fubi:0, card:0, issuer1:0, ms:0,
-                mail_list:0, mail_app:0, promo:0, sf:0, olc:0,
-                haneda_cs:0, haneda_trans:0, jb:0
+                mail_list:0, mail_app:0, promo:0, sf:0, olc:0, jb:0
             });
         }
         return result;
@@ -747,8 +746,7 @@
         const monthlyData = aggregateMonthlyDataFull(allDataCache[year]);
         currentMonthlyData = monthlyData;
 
-        // 动态更新开信邮件图表
-        renderMailChart(year); 
+        renderMailChart(year);
 
         renderChart1(monthlyData);
         renderRateTrend(monthlyData);
@@ -1029,9 +1027,9 @@
             data: {
                 labels: labels,
                 datasets: [
-                    { label: '取引先屋号作成', data: d4, backgroundColor: '#c97a5a', borderRadius: 4 },
+                    { label: '顧客情報登録', data: d4, backgroundColor: '#c97a5a', borderRadius: 4 },
                     { label: 'メルマガアプリ登録', data: d5, backgroundColor: '#4a7b9e', borderRadius: 4 },
-                    { label: 'OLC決済突合', data: d7, backgroundColor: '#6e8b7a', borderRadius: 4 },
+                    { label: 'OLC', data: d7, backgroundColor: '#6e8b7a', borderRadius: 4 },
                     { label: 'イシュア不備（一次）', data: d8, backgroundColor: '#d97706', borderRadius: 4 },
                     { label: 'イシュア不備（M&S）', data: d9, backgroundColor: '#7c3aed', borderRadius: 4 },
                     { label: 'ジェイブリッツ', data: d10, backgroundColor: '#e74c3c', borderRadius: 4 }
@@ -1158,7 +1156,8 @@
             const i = opMap[op].inbound, c = opMap[op].calls, conn = opMap[op].conn, a = opMap[op].ans;
             const r = c ? Math.round(conn / c * 100) : 0;
             const vr = c ? Math.round(a / c * 100) : 0;
-            html += `<tr><td>${op}</td><td>${i}</td><td>${c}</td><td>${conn}</td><td>${a}</td><td class="highlight-rate">${r}%</td><td class="highlight-rate">${vr}%</td></tr>`;
+            const shownName = displayOpName(op);
+            html += `<tr><td>${shownName}</td><td>${i}</td><td>${c}</td><td>${conn}</td><td>${a}</td><td class="highlight-rate">${r}%</td><td class="highlight-rate">${vr}%</td></tr>`;
         }
         document.getElementById('opTable').innerHTML = html;
         renderOffice(officeStats);
@@ -1198,8 +1197,7 @@
     window.onload = function() {
         const now = new Date();
         document.getElementById('month').value = now.toISOString().slice(0,7);
-        
-        // 移除了原本写死的 renderMailChart()，loadYearData 内部会调用它并传入年度
+
         loadYearData();
         loadByMonth();
     };
