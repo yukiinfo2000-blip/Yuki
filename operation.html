@@ -701,12 +701,12 @@
             </div>
             <div class="chart-grid">
                 <div class="chart-card">
-                    <div class="card-header">💳 Alipay<span class="badge">カテゴリ</span><span class="sub" id="alipayQuarterLabel">Q4</span></div>
+                    <div class="card-header"> A<span class="badge">カテゴリ</span><span class="sub" id="alipayQuarterLabel">Q4</span></div>
                     <div class="chart-container"><canvas id="alipayChart"></canvas></div>
                     <div class="chart-footer" id="alipayLegend"></div>
                 </div>
                 <div class="chart-card">
-                    <div class="card-header">💬 WechatPay<span class="badge">カテゴリ</span><span class="sub" id="wechatQuarterLabel">Q4</span></div>
+                    <div class="card-header"> We<span class="badge">カテゴリ</span><span class="sub" id="wechatQuarterLabel">Q4</span></div>
                     <div class="chart-container"><canvas id="wechatChart"></canvas></div>
                     <div class="chart-footer" id="wechatLegend"></div>
                 </div>
@@ -976,7 +976,7 @@
             }
             let html = '';
             // WechatPay
-            html += `<tr class="category-header"><td colspan="13">💬 WechatPay</td></tr>`;
+            html += `<tr class="category-header"><td colspan="13">💬 We</td></tr>`;
             html += `<tr class="sub-row"><td class="label">ユーザーから問合せ件数</td>`;
             for (let m = 1; m <= 12; m++) {
                 const v = monthlyData[m] ? monthlyData[m].wechat_inquiry : 0;
@@ -996,7 +996,7 @@
             }
             html += `</tr>`;
             // Alipay
-            html += `<tr class="category-header" style="border-top:2px solid #dce2ea;"><td colspan="13">💳 Alipay</td></tr>`;
+            html += `<tr class="category-header" style="border-top:2px solid #dce2ea;"><td colspan="13">A</td></tr>`;
             html += `<tr class="sub-row"><td class="label">ユーザーから問合せ件数</td>`;
             for (let m = 1; m <= 12; m++) {
                 const v = monthlyData[m] ? monthlyData[m].ali_inquiry : 0;
